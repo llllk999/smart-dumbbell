@@ -1,0 +1,31 @@
+Smart Dumbbell 部署说明
+
+一、后端网页
+1. 安装 Python 3.10 或以上版本。
+2. 将 .env.example 复制为 .env。
+3. 在 .env 中填写 VOLCENGINE_API_KEY 和 DEEPSEEK_MODEL。
+4. 双击 run_server_auto_setup.bat。
+5. 首次运行会创建 .venv 并安装 requirements.txt。
+6. 启动成功后，浏览器访问 http://127.0.0.1:8000 或终端显示的局域网地址。
+
+二、ESP32 主程序
+1. 打开 esp32_example\SmartDumbbell_CurlCounter_LowLatency_Final\SmartDumbbell_CurlCounter_LowLatency_Final.ino。
+2. 修改 WIFI_SSID、WIFI_PASS、SERVER。
+3. Arduino IDE 选择 ESP32-S3 对应开发板并上传。
+
+三、LittleFS 语音文件
+1. 语音文件放在 data/voice 目录。
+2. 如果只修改 .ino，不需要重新上传 LittleFS。
+3. 如果修改或新增 wav 文件，需要使用 ESP32 LittleFS 上传工具重新上传 data 目录。
+
+四、现场检查
+1. 串口显示 LittleFS mount OK、MPU WHO_AM_I = 0x68。
+2. 网页设备状态变为在线。
+3. 说“智能哑铃”后，设备回复“我在，请说指令”。
+4. 训练结束后，网页生成报告并下发语音总结。
+
+五、上传 GitHub 前检查
+1. .env 不要上传。
+2. Arduino 代码里不要保留真实 WiFi 名称和密码。
+3. audio_cache、data 里的运行数据不要上传。
+4. 确认 .env.example 只保留示例值。

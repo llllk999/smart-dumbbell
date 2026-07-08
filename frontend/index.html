@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#eaf5ff" />
+  <title>智能哑铃训练平台 · 竞赛展示版</title>
+  <link rel="stylesheet" href="/assets/style.css?v=20260706-v6612-stt-listen-debug" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">SD</div>
+        <div>
+          <h1>SmartDumbbell</h1>
+          <p>ESP32-S3 · 乐鑫科技赛道</p>
+        </div>
+      </div>
+      <div class="contest-mini-card">
+        <span>2026 嵌赛展示版</span>
+        <b>Smart Dumbbell<br />Training Coach</b>
+        <small>姿态感知 · 语音交互 · 训练反馈</small>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-page="dashboard">总览</button>
+        <button class="nav-item" data-page="live">实时训练</button>
+        <button class="nav-item" data-page="history">训练记录</button>
+        <button class="nav-item" data-page="analytics">数据分析</button>
+        <button class="nav-item" data-page="ai">智能私教</button>
+        <button class="nav-item" data-page="profile">用户画像</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="status-dot" id="sidebarDot"></div>
+        <span id="sidebarStatus">设备状态检测中</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-kicker">Competition Dashboard</div>
+          <h2 id="pageTitle">训练总览</h2>
+          <p id="pageSubtitle">边缘实时纠错 + 云端智能训练反馈</p>
+        </div>
+        <div class="top-actions">
+          <button class="btn ghost" id="refreshBtn">刷新数据</button>
+          <button class="btn primary" id="demoModeBtn">开启演示模式</button>
+          <button class="btn ghost" id="demoLiveBtn">模拟一步</button>
+          <button class="btn success" id="demoSessionBtn">生成完整报告</button>
+          <button class="btn danger" id="resetDemoBtn">清空本次数据</button>
+        </div>
+      </header>
+      <section class="competition-banner">
+        <div class="banner-copy">
+          <div class="contest-label">第九届（2026）全国大学生嵌入式芯片与系统设计竞赛 · 乐鑫科技赛道</div>
+          <h2>基于 ESP32-S3 的智能哑铃姿态纠正与智能私教系统</h2>
+          <div class="banner-tags">
+            <span>ESP32-S3 主控</span>
+            <span>智能交互</span>
+            <span>IMU 姿态识别</span>
+            <span>WebSocket 实时显示</span>
+          </div>
+        </div>
+        <div class="contest-emblem" aria-label="2026 Embedded Competition Badge">
+          <div class="emblem-ring">
+            <span>2026</span>
+            <b>IoT</b>
+            <small>ESPRESSIF</small>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-dashboard" class="page active-page">
+        <div class="grid cards-4">
+          <div class="metric-card">
+            <span>总训练组数</span>
+            <strong id="totalSessions">0</strong>
+            <small>本次运行</small>
+          </div>
+          <div class="metric-card">
+            <span>累计次数</span>
+            <strong id="totalReps">0</strong>
+            <small>本轮累计</small>
+          </div>
+          <div class="metric-card">
+            <span>平均评分</span>
+            <strong id="avgScore">0</strong>
+            <small>综合表现</small>
+          </div>
+          <div class="metric-card">
+            <span>设备状态</span>
+            <strong id="deviceOnlineText">离线</strong>
+            <small id="deviceSeen">等待心跳</small>
+          </div>
+        </div>
+        <div class="grid dashboard-grid system-report-grid">
+          <div class="panel system-panel">
+            <div class="panel-header"><h3>演示自检</h3><span id="systemTime">等待检测</span></div>
+            <div id="systemHealth" class="health-grid"></div>
+          </div>
+          <div class="panel report-panel">
+            <div class="panel-header"><h3>本组训练报告</h3><span id="reportStatus">暂无报告</span></div>
+            <div id="latestReport" class="report-card-empty">暂无训练报告。可以完成一组训练，或点击“生成完整报告”。</div>
+          </div>
+        </div>
+        <div class="grid dashboard-grid">
+          <div class="panel large-panel chart-panel">
+            <div class="panel-header">
+              <h3>最近训练趋势</h3>
+              <span>综合评分</span>
+            </div>
+            <div class="chart-box chart-box-dashboard">
+              <canvas id="dashboardScoreChart" class="chart-canvas" data-chart-height="240"></canvas>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><h3>常见错误</h3><span>本次记录</span></div>
+            <div id="errorSummary" class="error-list"></div>
+          </div>
+        </div>
+        <div class="panel latest-panel">
+          <div class="panel-header"><h3>本次 / 最近一次训练总结</h3><span id="latestTime">暂无记录</span></div>
+          <p id="latestCoach" class="coach-text">还没有训练记录。可以点击“生成模拟训练”，先查看网页效果。</p>
+        </div>
+      </section>
+
+      <section id="page-live" class="page">
+        <div class="live-layout">
+          <div class="panel live-main">
+            <div class="panel-header"><h3>实时训练状态</h3><span id="liveUpdated">等待数据</span></div>
+            <div class="rep-circle">
+              <div>
+                <strong id="liveRep">0</strong>
+                <span>当前次数</span>
+              </div>
+            </div>
+            <div class="live-stats">
+              <div><span>有效次数</span><strong id="liveValid">0</strong></div>
+              <div><span>当前角度</span><strong id="liveAngle">0°</strong></div>
+              <div><span>稳定性</span><strong id="liveStability">0</strong></div>
+              <div><span>动作类型</span><strong id="liveExercise">-</strong></div>
+            </div>
+          </div>
+          <div class="panel live-side">
+            <div class="panel-header"><h3>实时提示</h3><span>本地算法判断</span></div>
+            <div id="liveErrorBox" class="warning-box normal">暂无错误</div>
+            <div class="status-row"><span>速度状态</span><b id="liveSpeed">-</b></div>
+            <div class="status-row"><span>幅度状态</span><b id="liveRange">-</b></div>
+            <div class="status-row"><span>训练状态</span><b id="liveStatus">-</b></div>
+            <div class="voice-command-box compact-voice-debug">
+              <div class="voice-debug-title">语音识别调试</div>
+              <div class="voice-debug-row"><span>识别文字</span><b id="voiceCommandText">等待语音输入</b></div>
+              <div class="voice-debug-row"><span>唤醒状态</span><b id="voiceWakeStatus">等待唤醒词</b></div>
+              <div class="voice-debug-row"><span>执行动作</span><b id="voiceActionText">-</b></div>
+              <small id="voiceCommandReply">唤醒前缀：智能哑铃</small>
+            </div>
+            <div class="voice-config-box">
+              <span>唤醒词设置</span>
+              <div class="voice-config-row">
+                <input id="wakeWordInput" type="text" value="智能哑铃" />
+                <button class="btn ghost small" id="saveWakeWordBtn" type="button">保存</button>
+              </div>
+              <small id="wakeWordTip">建议口令：智能哑铃，哑铃弯举 / 侧平举 / 前平举 / 结束训练 / 我做了多少次</small>
+            </div>
+            <div class="data-monitor">
+              <div><span>运行模式</span><b id="liveMode">离线本地模式</b></div>
+              <div><span>数据通道</span><b id="liveChannel">等待连接</b></div>
+              <div><span>更新序号</span><b id="liveSeq">-</b></div>
+              <div><span>接收间隔</span><b id="liveInterval">-</b></div>
+              <div><span>估计延迟</span><b id="liveLatency">-</b></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-history" class="page">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>训练记录</h3>
+            <span>点击“查看详情”可查看每一次动作数据</span>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+
+      <section id="page-analytics" class="page">
+        <div class="grid two-col">
+          <div class="panel chart-panel">
+            <div class="panel-header"><h3>综合评分曲线</h3><span>最近训练</span></div>
+            <div class="chart-box">
+              <canvas id="scoreChart" class="chart-canvas" data-chart-height="260"></canvas>
+            </div>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-header"><h3>错误次数统计</h3><span>幅度 / 速度 / 抖动</span></div>
+            <div class="chart-box">
+              <canvas id="errorChart" class="chart-canvas" data-chart-height="260"></canvas>
+            </div>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-header"><h3>有效次数变化</h3><span>动作完成质量</span></div>
+            <div class="chart-box">
+              <canvas id="validChart" class="chart-canvas" data-chart-height="260"></canvas>
+            </div>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-header"><h3>分项评分</h3><span>幅度 / 速度 / 稳定性</span></div>
+            <div class="chart-box">
+              <canvas id="subScoreChart" class="chart-canvas" data-chart-height="260"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-ai" class="page">
+        <div class="coach-layout">
+          <div class="panel coach-chat-panel">
+            <div class="panel-header"><h3>智能私教问答</h3><span>基于本次训练会话</span></div>
+            <div id="chatBox" class="chat-box">
+              <div class="chat-msg bot">你好，我是你的智能私教。当前演示模式下，我会优先根据本次训练会话或最近一次训练记录回答问题。你可以问我“我刚才练得怎么样？”或“下一组应该怎么练？”。</div>
+            </div>
+            <div class="chat-input-row">
+              <input id="chatInput" placeholder="输入你想问智能私教的问题" />
+              <button class="btn primary" id="sendChatBtn">发送</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-profile" class="page">
+        <div class="panel profile-panel">
+          <div class="panel-header"><h3>用户画像</h3><span>演示模式下作为训练建议参考信息</span></div>
+          <form id="profileForm" class="profile-form">
+            <label>昵称<input name="name" /></label>
+            <label>年龄<input name="age" type="number" /></label>
+            <label>身高 cm<input name="height" type="number" step="0.1" /></label>
+            <label>体重 kg<input name="weight" type="number" step="0.1" /></label>
+            <label>训练目标<input name="goal" /></label>
+            <label>训练水平<input name="level" /></label>
+            <label>哑铃重量 kg<input name="dumbbell_weight" type="number" step="0.1" /></label>
+            <button class="btn primary" type="submit">保存用户画像</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="detailModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>训练详情</h3>
+        <button id="closeModal" class="icon-btn">×</button>
+      </div>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/assets/app.js?v=20260706-v6612-stt-listen-debug"></script>
+</body>
+</html>
